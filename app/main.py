@@ -27,8 +27,7 @@ app = FastAPI(
     title="Human Oversight Review Queue (ch54)",
     version="0.1.0",
     description="Drafts benefit decisions with rule-cited reasons, sends high-risk drafts to a caseworker, "
-                "and draws a weekly oversight sample of auto-accepted drafts. Synthetic data only. "
-                "PRD: PRD-CH54-HUMAN-OVERSIGHT-REVIEW-QUEUE.",
+                "and draws a weekly oversight sample of auto-accepted drafts. Synthetic data only.",
 )
 
 STATUS_FOR_CODE = {"unauthenticated": 401, "forbidden": 403, "not_found": 404, "conflict": 409, "invalid": 422}

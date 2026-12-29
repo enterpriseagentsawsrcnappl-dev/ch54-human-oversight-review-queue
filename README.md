@@ -5,9 +5,50 @@ benefit case with one reason line per rule. Drafts that are high risk, or that a
 (deny or refer), go to a caseworker review queue and have no effect until a caseworker decides.
 Low-risk approvals are auto-accepted, and a 5% oversight sample of those is drawn each ISO week.
 
-PRD: [PRD-CH54-HUMAN-OVERSIGHT-REVIEW-QUEUE](../../PRDs/PRD-CH54-HUMAN-OVERSIGHT-REVIEW-QUEUE.md)
-
 All data is synthetic. Contact details use `example.test`.
+
+## Architecture and flow diagrams
+
+Full versions with notes are in [`docs/`](docs/): [architecture](docs/architecture.md), [request flow](docs/request-flow.md), [agentic flow](docs/agentic-flow.md), and [MCP and tool invocations](docs/mcp-agent-invocations.md).
+
+```mermaid
+flowchart LR
+  GW["Gateway"] --> API["FastAPI routes"]
+  API --> AGENT["OversightAgent (LangGraph)"]
+  API --> TOOLS["Rules, review queue, sample"]
+  AGENT --> TOOLS
+  AGENT --> LLM["ChatModel (summary only)"]
+  TOOLS --> STORE["Store (memory or PostgreSQL)"]
+```
+
+```mermaid
+sequenceDiagram
+  participant C as "Client"
+  participant API as "FastAPI"
+  participant AG as "OversightAgent"
+  C->>API: POST /v1/cases/{case_id}/draft
+  API->>AG: draft(principal_id, case_id)
+  AG-->>API: route, outcome, reasons
+  API-->>C: 200 DraftOut
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> assess
+  assess --> queue: adverse or high risk
+  assess --> auto_accept: low risk, approve
+  queue --> [*]
+  auto_accept --> [*]
+```
+
+```mermaid
+sequenceDiagram
+  participant H as "MCP host"
+  participant MS as "MCP server"
+  H->>MS: review.decide(principal_id, review_id, action, reason)
+  MS-->>H: review decided (caseworker only, reason required)
+```
 
 ## Architecture
 
@@ -91,7 +132,7 @@ Measured: **49 tests passed**, total line coverage **94%** of `app/`. The Postgr
 the Bedrock adapter are excluded with `# pragma: no cover`; PostgresStore is exercised by the
 compose check below.
 
-Test names follow the PRD criteria: `test_high_risk_draft_is_queued_and_has_no_effect_until_reviewed`
+Test names state the criteria they check: `test_high_risk_draft_is_queued_and_has_no_effect_until_reviewed`
 (no high-risk decision takes effect without review), `test_reasons_block_cites_a_rule_for_every_line`
 (every reason cites a rule), `test_oversight_sample_is_drawn_for_the_week_and_is_idempotent`
 (weekly sample), `test_queue_shows_age_of_each_pending_item` (age shown). Safety rules have their
@@ -105,7 +146,7 @@ returned `approve`, risk 0, `auto_accept` (200); `GET /v1/review-queue` returned
 
 ## Not exercised
 
-- AWS services from the PRD are not called by any test or by the default configuration: Step
+- AWS services named for this project are not called by any test or by the default configuration: Step
   Functions (task token), Amazon SQS, Amazon Augmented AI, Amazon DynamoDB, CloudWatch. The
   review queue is stored in the local record store (Postgres or memory) instead.
 - Amazon Bedrock (`BedrockModel`) is implemented but needs AWS credentials; it only writes the

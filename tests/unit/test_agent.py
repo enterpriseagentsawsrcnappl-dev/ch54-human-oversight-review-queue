@@ -7,7 +7,7 @@ from tests.unit.conftest import CASEWORKER, OVERSIGHT, make_case
 
 
 def test_high_risk_draft_is_queued_and_has_no_effect_until_reviewed(agent, store):
-    # PRD: no high-risk decision takes effect without a review.
+    # Acceptance: no high-risk decision takes effect without a review.
     store.put("case", make_case(id="CASE-A1", household_income=3000.0))
     result = agent.draft(CASEWORKER, "CASE-A1")
     assert result.route == "queue" and result.status == "queued_for_review" and result.review_id
@@ -28,7 +28,7 @@ def test_clean_low_risk_case_is_auto_accepted_and_effective(agent, store):
 
 
 def test_reasons_block_cites_a_rule_for_every_line(agent, store):
-    # PRD acceptance: every reasons block cites a rule.
+    # Acceptance: every reasons block cites a rule.
     store.put("case", make_case(id="CASE-A4", amount=1400.0))
     result = agent.draft(CASEWORKER, "CASE-A4")
     assert result.reasons and all(line.startswith("[") and "]" in line for line in result.reasons)
